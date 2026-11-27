@@ -2,6 +2,7 @@
    KickOff — script principal
    Desenvolvimento para a Web · ISCAC · 2026/2027
 
+   0. Funções auxiliares (datas e validação)
    1. Menu de navegação (telemóvel)
    2. Filtro dos campos
    3. Página de reservas (campos, horários, preço e validação)
@@ -10,24 +11,64 @@
 
 "use strict";
 
+/* ===================== 0. FUNÇÕES AUXILIARES ===================== */
+const EMAIL_VALIDO = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
+
+/* Data de hoje no formato do <input type="date"> (AAAA-MM-DD), na hora local */
+function dataDeHoje() {
+  const hoje = new Date();
+  return hoje.getFullYear() + "-" +
+    String(hoje.getMonth() + 1).padStart(2, "0") + "-" +
+    String(hoje.getDate()).padStart(2, "0");
+}
+
+/* Mostra a mensagem de erro de um campo do formulário e marca-o como inválido */
+function mostrarErro(id, mensagem) {
+  const aviso = document.querySelector('[data-erro="' + id + '"]');
+  const campo = document.getElementById(id);
+  if (aviso) aviso.textContent = mensagem;
+  if (campo) {
+    campo.classList.add("invalido");
+    campo.setAttribute("aria-invalid", "true");
+  }
+}
+
+function limparErro(id) {
+  const aviso = document.querySelector('[data-erro="' + id + '"]');
+  const campo = document.getElementById(id);
+  if (aviso) aviso.textContent = "";
+  if (campo) {
+    campo.classList.remove("invalido");
+    campo.removeAttribute("aria-invalid");
+  }
+}
+
 /* ===================== 1. MENU DE NAVEGAÇÃO ===================== */
 function iniciarMenu() {
   const botao = document.getElementById("menu-botao");
   const navegacao = document.getElementById("navegacao");
   if (!botao || !navegacao) return;
 
+  function definirMenu(aberto) {
+    botao.setAttribute("aria-expanded", String(aberto));
+    botao.setAttribute("aria-label", aberto ? "Fechar menu de navegação" : "Abrir menu de navegação");
+    navegacao.classList.toggle("aberta", aberto);
+  }
+
   botao.addEventListener("click", function () {
-    const aberto = botao.getAttribute("aria-expanded") === "true";
-    botao.setAttribute("aria-expanded", String(!aberto));
-    botao.setAttribute("aria-label", aberto ? "Abrir menu de navegação" : "Fechar menu de navegação");
-    navegacao.classList.toggle("aberta", !aberto);
+    definirMenu(botao.getAttribute("aria-expanded") !== "true");
   });
 
   // fecha o menu ao escolher uma ligação (no telemóvel)
   navegacao.addEventListener("click", function (evento) {
-    if (evento.target.tagName === "A" && window.innerWidth < 900) {
-      botao.setAttribute("aria-expanded", "false");
-      navegacao.classList.remove("aberta");
+    if (evento.target.closest("a")) definirMenu(false);
+  });
+
+  // fecha o menu com a tecla Esc e devolve o foco ao botão
+  document.addEventListener("keydown", function (evento) {
+    if (evento.key === "Escape" && navegacao.classList.contains("aberta")) {
+      definirMenu(false);
+      botao.focus();
     }
   });
 }
@@ -141,6 +182,7 @@ function iniciarReservas() {
   const divHorarios = document.getElementById("horarios");
   const inpJogadores = document.getElementById("jogadores");
   const sucesso = document.getElementById("reserva-sucesso");
+  const codigo = document.getElementById("reserva-codigo");
 
   let horarioEscolhido = null;
 
@@ -160,10 +202,19 @@ function iniciarReservas() {
     return dia === 0 || dia === 6;   // 0 = domingo, 6 = sábado
   }
 
+  function horaDe(horario) {
+    return parseInt(horario, 10);
+  }
+
+  /* No próprio dia, os horários que já começaram deixam de estar disponíveis */
+  function jaPassou(horario) {
+    return inpData.value === dataDeHoje() && horaDe(horario) <= new Date().getHours();
+  }
+
   function precoHora() {
     const campo = campoAtual();
     if (eFimDeSemana(inpData.value)) return campo.fimSemana;
-    if (horarioEscolhido && parseInt(horarioEscolhido, 10) >= 18) return campo.noturno;
+    if (horarioEscolhido && horaDe(horarioEscolhido) >= 18) return campo.noturno;
     return campo.diurno;
   }
 
@@ -205,13 +256,15 @@ function iniciarReservas() {
     HORARIOS.forEach(function (hora) {
       const botao = document.createElement("button");
       const ocupado = ocupados.indexOf(hora) !== -1;
+      const passou = jaPassou(hora);
 
       botao.type = "button";
       botao.className = "horario";
       botao.textContent = hora;
-      botao.disabled = ocupado;
+      botao.disabled = ocupado || passou;
       botao.setAttribute("aria-pressed", String(hora === horarioEscolhido));
       if (ocupado) botao.setAttribute("aria-label", hora + " — já reservado");
+      else if (passou) botao.setAttribute("aria-label", hora + " — já passou");
 
       botao.addEventListener("click", function () {
         horarioEscolhido = hora;
@@ -241,7 +294,7 @@ function iniciarReservas() {
       : "—";
 
     document.getElementById("r-horario").textContent = horarioEscolhido
-      ? horarioEscolhido + " – " + (parseInt(horarioEscolhido, 10) + 1) + ":00"
+      ? horarioEscolhido + " – " + String((horaDe(horarioEscolhido) + 1) % 24).padStart(2, "0") + ":00"
       : "—";
 
     document.getElementById("r-preco").textContent =
@@ -255,37 +308,24 @@ function iniciarReservas() {
 
   /* ---------- validação ---------- */
 
-  function mostrarErro(nome, mensagem) {
-    const aviso = document.querySelector('[data-erro="' + nome + '"]');
-    const campo = document.getElementById(nome);
-    if (aviso) aviso.textContent = mensagem;
-    if (campo) campo.classList.add("invalido");
-  }
-
-  function limparErro(nome) {
-    const aviso = document.querySelector('[data-erro="' + nome + '"]');
-    const campo = document.getElementById(nome);
-    if (aviso) aviso.textContent = "";
-    if (campo) campo.classList.remove("invalido");
-  }
-
   function validar() {
     const erros = [];
-    ["data", "nome", "email", "telemovel", "jogadores", "horario"].forEach(limparErro);
+    ["data", "horario", "nome", "email", "telemovel", "jogadores"].forEach(limparErro);
 
-    // data obrigatória e não pode ser no passado
-    const hoje = new Date();
-    hoje.setHours(0, 0, 0, 0);
+    // data obrigatória e não pode ser no passado (as datas AAAA-MM-DD comparam-se como texto)
     if (!inpData.value) {
       mostrarErro("data", "Escolhe uma data.");
       erros.push("data");
-    } else if (new Date(inpData.value + "T00:00:00") < hoje) {
+    } else if (inpData.value < dataDeHoje()) {
       mostrarErro("data", "A data tem de ser hoje ou depois de hoje.");
       erros.push("data");
     }
 
     if (!horarioEscolhido) {
       mostrarErro("horario", "Escolhe um horário livre.");
+      erros.push("horario");
+    } else if (jaPassou(horarioEscolhido)) {
+      mostrarErro("horario", "Esse horário já passou. Escolhe outro.");
       erros.push("horario");
     }
 
@@ -296,7 +336,7 @@ function iniciarReservas() {
     }
 
     const email = document.getElementById("email");
-    if (!/^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(email.value.trim())) {
+    if (!EMAIL_VALIDO.test(email.value.trim())) {
       mostrarErro("email", "Escreve um endereço de e-mail válido.");
       erros.push("email");
     }
@@ -340,18 +380,27 @@ function iniciarReservas() {
 
   inpJogadores.addEventListener("input", atualizarResumo);
 
+  // o erro de um campo desaparece assim que o utilizador o corrige
+  formulario.addEventListener("input", function (evento) {
+    limparErro(evento.target.id);
+  });
+
   formulario.addEventListener("submit", function (evento) {
     evento.preventDefault();
     const erros = validar();
 
     if (erros.length > 0) {
       sucesso.hidden = true;
-      const primeiro = document.getElementById(erros[0]) || divHorarios;
+      // leva o utilizador ao primeiro erro (no horário, ao primeiro horário livre)
+      const primeiro = erros[0] === "horario"
+        ? divHorarios.querySelector(".horario:not(:disabled)") || divHorarios
+        : document.getElementById(erros[0]);
       primeiro.scrollIntoView({ behavior: "smooth", block: "center" });
-      if (primeiro.focus) primeiro.focus({ preventScroll: true });
+      primeiro.focus({ preventScroll: true });
       return;
     }
 
+    codigo.textContent = gerarCodigo();
     sucesso.hidden = false;
     sucesso.scrollIntoView({ behavior: "smooth", block: "center" });
     formulario.reset();
@@ -359,16 +408,17 @@ function iniciarReservas() {
     arranque();
   });
 
+  /* Código simulado da reserva, por exemplo KO-4F7Q2A */
+  function gerarCodigo() {
+    return "KO-" + Math.random().toString(36).slice(2, 8).toUpperCase().padEnd(6, "0");
+  }
+
   /* ---------- arranque ---------- */
 
   function arranque() {
     // data mínima: hoje
-    const hoje = new Date();
-    const dataHoje = hoje.getFullYear() + "-" +
-      String(hoje.getMonth() + 1).padStart(2, "0") + "-" +
-      String(hoje.getDate()).padStart(2, "0");
-    inpData.min = dataHoje;
-    if (!inpData.value) inpData.value = dataHoje;
+    inpData.min = dataDeHoje();
+    if (!inpData.value) inpData.value = dataDeHoje();
 
     // se vier da página Campos com ?campo=3, já abre nesse campo
     const pedido = new URLSearchParams(window.location.search).get("campo");
@@ -390,40 +440,37 @@ function iniciarContacto() {
 
   const sucesso = document.getElementById("contacto-sucesso");
 
-  function erro(id, mensagem) {
-    document.querySelector('[data-erro="' + id + '"]').textContent = mensagem;
-    document.getElementById(id).classList.add("invalido");
-  }
+  formulario.addEventListener("input", function (evento) {
+    limparErro(evento.target.id);
+  });
 
   formulario.addEventListener("submit", function (evento) {
     evento.preventDefault();
-    let valido = true;
+    const erros = [];
 
-    ["contacto-nome", "contacto-email", "contacto-mensagem"].forEach(function (id) {
-      document.querySelector('[data-erro="' + id + '"]').textContent = "";
-      document.getElementById(id).classList.remove("invalido");
-    });
+    ["contacto-nome", "contacto-email", "contacto-mensagem"].forEach(limparErro);
 
     const nome = document.getElementById("contacto-nome");
     if (nome.value.trim().length < 3) {
-      erro("contacto-nome", "Escreve o teu nome completo.");
-      valido = false;
+      mostrarErro("contacto-nome", "Escreve o teu nome completo.");
+      erros.push("contacto-nome");
     }
 
     const email = document.getElementById("contacto-email");
-    if (!/^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(email.value.trim())) {
-      erro("contacto-email", "Escreve um endereço de e-mail válido.");
-      valido = false;
+    if (!EMAIL_VALIDO.test(email.value.trim())) {
+      mostrarErro("contacto-email", "Escreve um endereço de e-mail válido.");
+      erros.push("contacto-email");
     }
 
     const mensagem = document.getElementById("contacto-mensagem");
     if (mensagem.value.trim().length < 10) {
-      erro("contacto-mensagem", "A mensagem tem de ter pelo menos 10 caracteres.");
-      valido = false;
+      mostrarErro("contacto-mensagem", "A mensagem tem de ter pelo menos 10 caracteres.");
+      erros.push("contacto-mensagem");
     }
 
-    if (!valido) {
+    if (erros.length > 0) {
       sucesso.hidden = true;
+      document.getElementById(erros[0]).focus();
       return;
     }
 

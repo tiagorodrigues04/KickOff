@@ -33,9 +33,10 @@ KickOff/
 ├── js/
 │   └── script.js           menu, filtro, reservas e validação dos formulários
 ├── img/
-│   ├── logo.svg            logótipo
-│   ├── favicon.svg         ícone do separador
-│   ├── hero.svg            imagem de fundo do destaque
+│   ├── logo.svg                  logótipo
+│   ├── favicon.svg               ícone do separador
+│   ├── hero.svg                  imagem de fundo do destaque
+│   ├── mapa.svg                  mapa da secção Espaços
 │   ├── n10-indoor.svg            N10 · campo indoor
 │   ├── n10-exterior-5.svg        N10 · campo exterior de 5
 │   ├── n10-exterior-7.svg        N10 · campo exterior de 7
@@ -43,8 +44,7 @@ KickOff/
 │   ├── euc-sintetico.svg         Estádio Universitário · sintético
 │   ├── euc-natural.svg           Estádio Universitário · natural
 │   ├── briosa-sintetico.svg      Academia Briosa XXI
-│   ├── casaense-principal.svg    A. R. Casaense
-│   └── mapa.svg
+│   └── casaense-principal.svg    A. R. Casaense
 ├── esquemas/               esquemas da Entrega 1 (draw.io + PNG)
 └── README.md
 ```
@@ -75,10 +75,11 @@ Construído na abordagem *mobile first*, com três pontos de rutura:
 - Filtro de campos por modalidade, com contagem de resultados (também por âncora, `campos.html#futsal`)
 - Tabela de preços por espaço, com indicação da origem de cada preço
 - Reserva com escolha de modalidade, campo, data e horário
-- Horários já reservados assinalados e bloqueados
+- Horários já reservados (e, no próprio dia, os que já passaram) assinalados e bloqueados
 - Preço calculado automaticamente conforme o campo e o horário (diurno, noturno ou fim de semana)
 - Aviso no resumo quando o preço é indicativo e não publicado pelo espaço
 - Valor a pagar por jogador
+- Código de reserva gerado na confirmação
 - Validação dos formulários de reserva e de contacto, com mensagens de erro por campo
 - Ligação direta da página Campos para a reserva desse campo (`reservas.html?campo=3`)
 

@@ -46,9 +46,12 @@
 
     <div class="pagina-topo">
       <div class="container">
-        <p class="migalhas">
-          <a href="index.html">Início</a> &rsaquo; <span aria-current="page">Reservas</span>
-        </p>
+        <nav class="migalhas" aria-label="Caminho">
+          <ol>
+            <li><a href="index.html">Início</a></li>
+            <li><span aria-current="page">Reservas</span></li>
+          </ol>
+        </nav>
         <h1>Reservar campo</h1>
         <p>Escolhe a modalidade, o campo e o horário e preenche os teus dados.
            O preço é calculado automaticamente à medida que fazes as escolhas.</p>
@@ -60,8 +63,8 @@
 
         <div class="aviso aviso--sucesso" id="reserva-sucesso" hidden role="status">
           <span aria-hidden="true">✓</span>
-          <span><strong>Reserva confirmada.</strong> Enviámos os detalhes por e-mail.
-          Apresenta o código na receção no dia do jogo.</span>
+          <span><strong>Reserva confirmada.</strong> O teu código é <strong id="reserva-codigo"></strong>.
+          Enviámos os detalhes por e-mail. Apresenta o código na receção no dia do jogo.</span>
         </div>
 
         <form id="form-reserva" novalidate>
@@ -194,7 +197,7 @@
       <div class="rodape__grelha">
         <div>
           <span class="logo__texto">Kick<span>Off</span></span>
-          <p style="margin-top:10px">Os campos de futsal e futebol de Coimbra num só sítio. Compara preços, vê a disponibilidade e reserva online.</p>
+          <p class="rodape__descricao">Os campos de futsal e futebol de Coimbra num só sítio. Compara preços, vê a disponibilidade e reserva online.</p>
         </div>
         <div>
           <h3>Contactos</h3>
@@ -211,7 +214,7 @@
             <li><a href="campos.html">Campos</a></li>
             <li><a href="reservas.html">Reservas</a></li>
             <li><a href="index.html#torneios">Torneios</a></li>
-          <li><a href="index.html#espacos">Espaços</a></li>
+            <li><a href="index.html#espacos">Espaços</a></li>
           </ul>
         </div>
         <div>

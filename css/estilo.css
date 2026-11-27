@@ -187,6 +187,7 @@ img, svg { max-width: 100%; display: block; }
 .rodape__grelha { display: grid; gap: 26px; }
 .rodape .logo__texto { color: #fff; }
 .rodape .logo__texto span { color: #7BD389; }
+.rodape__descricao { margin-top: 10px; }
 .rodape__lista { list-style: none; margin: 0; padding: 0; }
 .rodape__lista li { margin-bottom: 6px; }
 .rodape__nota {
@@ -240,13 +241,14 @@ img, svg { max-width: 100%; display: block; }
   flex-direction: column;
   transition: var(--transicao);
 }
-.cartao:hover { transform: translateY(-3px); box-shadow: var(--sombra-f); }
+.grelha > .cartao:hover { transform: translateY(-3px); box-shadow: var(--sombra-f); }
 .cartao__imagem { aspect-ratio: 5 / 3; background: var(--verde-claro); }
 .cartao__imagem img { width: 100%; height: 100%; object-fit: cover; }
 .cartao__corpo { padding: 16px; display: flex; flex-direction: column; flex: 1; gap: 8px; }
 .cartao__corpo h3 { margin: 0; }
 .cartao__texto { margin: 0; color: var(--texto-suave); font-size: .92rem; }
 .cartao__preco { margin: 0; font-weight: 700; color: var(--verde-escuro); }
+.preco-nota { display: block; font-weight: 400; font-size: .82rem; color: var(--texto-suave); }
 .cartao__corpo .botao { margin-top: auto; }
 
 /* --- etiquetas --- */
@@ -263,11 +265,6 @@ img, svg { max-width: 100%; display: block; }
 .etiqueta--aviso { background: var(--aviso-fundo); color: #8A6D1B; }
 .etiqueta--fonte { background: #E3F0FB; color: #1A5A86; }
 .cartao__etiquetas { display: flex; flex-wrap: wrap; gap: 6px; }
-.preco-nota { display: block; font-weight: 400; font-size: .82rem; color: var(--texto-suave); }
-.detalhes--espacos li { padding: 9px 0; }
-.detalhes--espacos span:first-child { color: var(--texto); font-weight: 700; }
-.detalhes--espacos span:last-child { font-weight: 400; color: var(--texto-suave); }
-.resumo__fonte { margin: 10px 0 0; font-size: .8rem; color: #6B5A1F; }
 
 /* --- listas de detalhes --- */
 .detalhes { list-style: none; margin: 0; padding: 0; font-size: .9rem; }
@@ -278,6 +275,10 @@ img, svg { max-width: 100%; display: block; }
 .detalhes li:last-child { border-bottom: 0; }
 .detalhes span:first-child { color: var(--texto-suave); }
 .detalhes span:last-child { font-weight: 600; text-align: right; }
+/* variante da lista de espaços (tem de vir depois da base para a substituir) */
+.detalhes--espacos li { padding: 9px 0; }
+.detalhes--espacos span:first-child { color: var(--texto); font-weight: 700; }
+.detalhes--espacos span:last-child { font-weight: 400; color: var(--texto-suave); }
 
 /* --- tabela --- */
 .tabela-envolve { overflow-x: auto; border: 1px solid var(--linha); border-radius: var(--raio-g); background: #fff; }
@@ -287,7 +288,7 @@ th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--li
 thead th { background: var(--fundo-alt); font-size: .82rem; text-transform: uppercase; letter-spacing: .6px; color: var(--texto-suave); }
 tbody tr:last-child td { border-bottom: 0; }
 tbody tr:hover { background: var(--verde-claro); }
-td.destaque { font-weight: 700; color: var(--verde-escuro); }
+td.tabela__preco { font-weight: 700; color: var(--verde-escuro); }
 
 /* --- avisos --- */
 .aviso {
@@ -299,7 +300,7 @@ td.destaque { font-weight: 700; color: var(--verde-escuro); }
   font-size: .92rem;
 }
 .aviso--sucesso { background: var(--verde-claro); border-color: var(--verde); color: var(--verde-escuro); }
-.aviso[hidden] { display: none; }
+.tabela-envolve + .aviso { margin-top: 18px; }
 
 /* --- formulários --- */
 .campo { margin-bottom: 16px; }
@@ -320,7 +321,7 @@ td.destaque { font-weight: 700; color: var(--verde-escuro); }
 .campo textarea { resize: vertical; min-height: 110px; }
 .campo__erro { display: block; margin-top: 5px; font-size: .82rem; color: var(--erro); font-weight: 600; }
 .campo__erro:empty { display: none; }
-.campo input.invalido, .campo select.invalido { border-color: var(--erro); background: #FFF6F6; }
+.campo input.invalido, .campo select.invalido, .campo textarea.invalido { border-color: var(--erro); background: #FFF6F6; }
 .campo__ajuda {
   display: block; font-size: .86rem; font-weight: 600;
   color: var(--texto-suave); margin-bottom: 6px;
@@ -349,6 +350,8 @@ legend {
 .pagina-topo h1 { margin-bottom: .25em; }
 .pagina-topo p { margin: 0; color: var(--texto-suave); max-width: 62ch; }
 .migalhas { font-size: .82rem; color: var(--texto-suave); margin-bottom: 10px; }
+.migalhas ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; }
+.migalhas li + li::before { content: "›"; margin: 0 6px; }
 .migalhas a { color: var(--texto-suave); }
 .migalhas span[aria-current] { color: var(--texto); font-weight: 600; }
 
@@ -406,6 +409,7 @@ legend {
 }
 .resumo__total span:last-child { color: var(--verde-escuro); }
 .resumo__jogador { text-align: right; font-size: .84rem; color: var(--texto-suave); margin: 2px 0 14px; }
+.resumo__fonte { margin: 0 0 14px; font-size: .8rem; color: #6B5A1F; }
 
 /* --- contactos --- */
 .contactos__grelha { display: grid; gap: 24px; }
@@ -420,8 +424,9 @@ legend {
 .torneio__topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
 .torneio h3 { margin: 0; font-size: 1.02rem; }
 
-/* --- horário de funcionamento --- */
-.horario-caixa { display: grid; gap: 20px; align-items: center; }
+/* --- espaços --- */
+.espacos__grelha { display: grid; gap: 20px; align-items: center; }
+.espacos__nota { margin-top: 14px; }
 
 /* ============ 8. RESPONSIVIDADE ============ */
 
@@ -431,7 +436,6 @@ legend {
   h2 { font-size: 1.75rem; }
   .seccao { padding: 52px 0; }
   .container { padding: 0 24px; }
-  .grelha--2 { grid-template-columns: repeat(2, 1fr); }
   .grelha--3 { grid-template-columns: repeat(2, 1fr); }
   .horarios { grid-template-columns: repeat(4, 1fr); }
   .destaque__conteudo { padding: 80px 0; }
@@ -457,7 +461,7 @@ legend {
 
   .rodape__grelha { grid-template-columns: 1.4fr 1fr 1fr 1fr; }
   .contactos__grelha { grid-template-columns: 1fr 1fr; align-items: start; }
-  .horario-caixa { grid-template-columns: 1fr 1fr; }
+  .espacos__grelha { grid-template-columns: 1fr 1fr; }
 
   /* página de reservas em duas colunas */
   .reserva-layout { display: grid; grid-template-columns: 1.45fr 1fr; gap: 32px; align-items: start; }
