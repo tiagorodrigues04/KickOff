@@ -74,6 +74,8 @@ img, svg { max-width: 100%; display: block; }
 }
 
 /* ============ 3. LAYOUT ============ */
+.visualmente-escondido:focus { position: fixed; top: 8px; left: 8px; z-index: 60; width: auto; height: auto; clip: auto; padding: 10px; background: var(--papel, #fff); }
+
 .container {
   width: 100%;
   max-width: var(--largura);
@@ -225,13 +227,13 @@ img, svg { max-width: 100%; display: block; }
   transition: var(--transicao);
 }
 .botao:hover { background: var(--verde-escuro); border-color: var(--verde-escuro); text-decoration: none; }
-.botao--secundario { background: #fff; color: var(--verde-escuro); border-color: var(--linha); }
+.botao--secundario { background: var(--papel, #fff); color: var(--verde-escuro); border-color: var(--linha); }
 .botao--secundario:hover { background: var(--verde-claro); border-color: var(--verde); color: var(--verde-escuro); }
 .botao--largo { display: block; width: 100%; }
 
 /* --- cartões --- */
 .cartao {
-  background: #fff;
+  background: var(--papel, #fff);
   border: 1px solid var(--linha);
   border-radius: var(--raio-g);
   overflow: hidden;
@@ -240,7 +242,7 @@ img, svg { max-width: 100%; display: block; }
   flex-direction: column;
   transition: var(--transicao);
 }
-.cartao:hover { transform: translateY(-3px); box-shadow: var(--sombra-f); }
+article.cartao:hover { transform: translateY(-3px); box-shadow: var(--sombra-f); }
 .cartao__imagem { aspect-ratio: 5 / 3; background: var(--verde-claro); }
 .cartao__imagem img { width: 100%; height: 100%; object-fit: cover; }
 .cartao__corpo { padding: 16px; display: flex; flex-direction: column; flex: 1; gap: 8px; }
@@ -280,14 +282,14 @@ img, svg { max-width: 100%; display: block; }
 .detalhes span:last-child { font-weight: 600; text-align: right; }
 
 /* --- tabela --- */
-.tabela-envolve { overflow-x: auto; border: 1px solid var(--linha); border-radius: var(--raio-g); background: #fff; }
+.tabela-envolve { overflow-x: auto; border: 1px solid var(--linha); border-radius: var(--raio-g); background: var(--papel, #fff); }
 table { width: 100%; border-collapse: collapse; min-width: 440px; }
 caption { text-align: left; padding: 14px 16px 0; font-weight: 700; color: var(--escuro); font-family: var(--fonte-titulo); }
 th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--linha); font-size: .93rem; }
 thead th { background: var(--fundo-alt); font-size: .82rem; text-transform: uppercase; letter-spacing: .6px; color: var(--texto-suave); }
 tbody tr:last-child td { border-bottom: 0; }
 tbody tr:hover { background: var(--verde-claro); }
-td.destaque { font-weight: 700; color: var(--verde-escuro); }
+td.preco-hora { white-space: nowrap; font-weight: 700; color: var(--verde-escuro); }
 
 /* --- avisos --- */
 .aviso {
@@ -309,7 +311,7 @@ td.destaque { font-weight: 700; color: var(--verde-escuro); }
   padding: 11px 12px;
   font: inherit;
   color: var(--texto);
-  background: #fff;
+  background: var(--papel, #fff);
   border: 1px solid var(--linha);
   border-radius: var(--raio);
   transition: var(--transicao);
@@ -320,13 +322,13 @@ td.destaque { font-weight: 700; color: var(--verde-escuro); }
 .campo textarea { resize: vertical; min-height: 110px; }
 .campo__erro { display: block; margin-top: 5px; font-size: .82rem; color: var(--erro); font-weight: 600; }
 .campo__erro:empty { display: none; }
-.campo input.invalido, .campo select.invalido { border-color: var(--erro); background: #FFF6F6; }
+.campo input.invalido, .campo select.invalido, .campo textarea.invalido { border-color: var(--erro); background: #FFF6F6; }
 .campo__ajuda {
   display: block; font-size: .86rem; font-weight: 600;
   color: var(--texto-suave); margin-bottom: 6px;
 }
 
-fieldset { border: 0; padding: 0; margin: 0 0 22px; }
+fieldset { min-width: 0; border: 0; padding: 0; margin: 0 0 22px; }
 legend {
   font-family: var(--fonte-titulo); font-weight: 700; font-size: 1.05rem;
   color: var(--escuro); padding: 0; margin-bottom: 12px;
@@ -340,7 +342,7 @@ legend {
   content: ""; position: absolute; inset: 0;
   background: linear-gradient(180deg, rgba(20, 38, 23, .55), rgba(20, 38, 23, .72));
 }
-.destaque__conteudo { position: relative; z-index: 1; padding: 56px 0; text-align: center; }
+.destaque__conteudo { position: relative; z-index: 1; padding-block: 56px; text-align: center; }
 .destaque h1 { color: #fff; font-size: 2rem; margin-bottom: .35em; }
 .destaque p { color: #E3EFE4; max-width: 46ch; margin: 0 auto 22px; }
 
@@ -358,7 +360,7 @@ legend {
   padding: 9px 16px;
   border: 1px solid var(--linha);
   border-radius: 999px;
-  background: #fff;
+  background: var(--papel, #fff);
   font: inherit; font-weight: 600; font-size: .9rem;
   color: var(--texto); cursor: pointer;
   transition: var(--transicao);
@@ -373,19 +375,19 @@ legend {
   padding: 11px 4px;
   border: 1px solid var(--linha);
   border-radius: var(--raio);
-  background: #fff;
+  background: var(--papel, #fff);
   font: inherit; font-weight: 600; font-size: .92rem;
   color: var(--texto); cursor: pointer;
   transition: var(--transicao);
 }
-.horario:hover:not(:disabled) { border-color: var(--verde); color: var(--verde-escuro); }
+.horario:hover:not(:disabled):not([aria-pressed="true"]) { border-color: var(--verde); color: var(--verde-escuro); }
 .horario[aria-pressed="true"] { background: var(--verde); border-color: var(--verde); color: #fff; }
-.horario:disabled { background: #EEEEEE; color: #A8AFA9; border-color: #E2E6E2; cursor: not-allowed; text-decoration: line-through; }
+.horario:disabled { background: #EEEEEE; color: #626963; border-color: #E2E6E2; cursor: not-allowed; text-decoration: line-through; }
 
 .legenda { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; font-size: .82rem; color: var(--texto-suave); }
 .legenda span { display: inline-flex; align-items: center; gap: 6px; }
 .legenda i { width: 15px; height: 15px; border-radius: 4px; border: 1px solid var(--linha); display: inline-block; }
-.legenda .livre { background: #fff; }
+.legenda .livre { background: var(--papel, #fff); }
 .legenda .ocupado { background: #EEEEEE; }
 .legenda .escolhido { background: var(--verde); border-color: var(--verde); }
 
@@ -413,7 +415,7 @@ legend {
 .contactos__info h3 { margin: 0 0 2px; font-size: .95rem; }
 .contactos__info p { margin: 0; color: var(--texto-suave); font-size: .94rem; }
 .mapa { border-radius: var(--raio-g); overflow: hidden; border: 1px solid var(--linha); }
-.mapa img { width: 100%; }
+.mapa img { width: 100%; height: auto; }
 
 /* --- torneios --- */
 .torneio { display: flex; flex-direction: column; gap: 6px; }
@@ -434,10 +436,10 @@ legend {
   .grelha--2 { grid-template-columns: repeat(2, 1fr); }
   .grelha--3 { grid-template-columns: repeat(2, 1fr); }
   .horarios { grid-template-columns: repeat(4, 1fr); }
-  .destaque__conteudo { padding: 80px 0; }
+  .destaque__conteudo { padding-block: 80px; }
   .destaque h1 { font-size: 2.6rem; }
   .rodape__grelha { grid-template-columns: repeat(2, 1fr); }
-  .form-linha { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 16px; }
+  .form-linha { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
 }
 
 /* -- a partir de 900px: menu horizontal e três colunas -- */
@@ -451,7 +453,7 @@ legend {
   .seccao { padding: 64px 0; }
   .grelha--3 { grid-template-columns: repeat(3, 1fr); }
   .horarios { grid-template-columns: repeat(7, 1fr); }
-  .destaque__conteudo { padding: 110px 0; }
+  .destaque__conteudo { padding-block: 110px; }
   .destaque h1 { font-size: 3.1rem; }
   .destaque p { font-size: 1.1rem; }
 
@@ -460,7 +462,7 @@ legend {
   .horario-caixa { grid-template-columns: 1fr 1fr; }
 
   /* página de reservas em duas colunas */
-  .reserva-layout { display: grid; grid-template-columns: 1.45fr 1fr; gap: 32px; align-items: start; }
+  .reserva-layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 32px; align-items: start; }
   .reserva-layout__lado { position: sticky; top: 90px; }
 }
 
@@ -473,4 +475,84 @@ legend {
 @media print {
   .cabecalho, .rodape, .botao, .filtros { display: none; }
   body { color: #000; }
+}
+
+/* Entrega 3 — disponibilidade semanal e histórico local */
+.calendario { display: grid; grid-template-columns: repeat(auto-fit, minmax(78px, 1fr)); gap: 8px; }
+.dia-calendario { border: 1px solid var(--linha); border-radius: 8px; padding: 9px 5px;
+  background: var(--papel, #fff); color: var(--verde-escuro); cursor: pointer; font: inherit; }
+.dia-calendario strong, .dia-calendario small { display: block; }
+.dia-calendario strong { font-size: .91rem; }
+.dia-calendario small { margin-top: 3px; font-size: .75rem; }
+.dia-calendario[aria-pressed="true"] { border-color: var(--verde); background: var(--verde-claro); }
+.historico { margin-top: 28px; }
+.historico__lista { margin: 14px 0; padding-left: 20px; }
+.historico__lista li { margin: 8px 0; }
+button:disabled { cursor: not-allowed; }
+.botao:disabled { background: #e1e9e1; border-color: #c9d6c9; color: #355039; }
+.campo, .campo select, .campo input { min-width: 0; }
+#reserva-falha { margin-bottom: 12px; }
+@media (max-width: 899px) {
+  .reserva-layout__lado { margin-top: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; }
+}
+
+/* Área de cliente */
+.conta { padding: clamp(26px, 5vw, 68px) 0; background: var(--fundo-alt); min-height: 74vh; }
+.conta + .rodape { margin-top: 0; }
+.conta .container { max-width: 1000px; }
+#estado-conta:not(:empty) { padding: 16px; }
+.acesso { background: var(--papel, #fff); border: 1px solid var(--linha); border-radius: var(--raio-g);
+  box-shadow: var(--sombra); display: grid; overflow: hidden; }
+.acesso__capa { display: flex; flex-direction: column; justify-content: flex-end; padding: 32px;
+  background: linear-gradient(0deg, #0d3018f5, #174c2852 86%), url('../img/hero.svg') center / cover; }
+.acesso__capa h1, .acesso__capa p { color: white; }
+.acesso__capa p { max-width: 32ch; margin: 0; }
+.acesso__corpo { padding: clamp(20px, 4vw, 46px); }
+.escolha-conta { display: flex; gap: 5px; background: var(--fundo-alt); border-radius: 12px; padding: 5px; margin-bottom: 24px; }
+.escolha-conta button { border: 0; border-radius: 9px; color: var(--texto-suave); font: inherit;
+  font-size: .94rem; font-weight: 600; padding: 10px 4px; background: transparent; cursor: pointer; flex: 1; }
+.escolha-conta button[aria-pressed=true] { color: var(--verde-escuro); background: var(--papel, #fff); box-shadow: var(--sombra); }
+#ajuda-senha, .perfil p, .jogo-cliente p, .custo small { color: var(--texto-suave); }
+.visita { display: block; text-align: center; margin-top: 18px; font-size: .94rem; }
+.perfil, .topo-reservas, .jogo-cliente { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+.perfil { padding-bottom: 30px; border-bottom: 1px solid var(--linha); }
+.perfil h1 { font-size: 1.65rem; margin-bottom: 4px; }
+.identidade { flex: 1; min-width: 150px; overflow-wrap: anywhere; }
+.iniciais { color: white; background: var(--verde); width: 58px; height: 58px; border-radius: 50%;
+  display: grid; place-items: center; font-weight: 700; font-size: 1.15rem; }
+.topo-reservas { margin: 30px 0 20px; justify-content: space-between; }
+.topo-reservas h2, .perfil p, .jogo-cliente p, #sem-reservas p { margin: 0; }
+#sem-reservas, .jogo-cliente { border-radius: 14px; border: 1px solid var(--linha); background: var(--papel, #fff); }
+#sem-reservas { padding: 48px 20px; text-align: center; }
+.grupo-jogos { margin: 26px 0 12px; font-size: 1rem; color: var(--texto-suave); }
+.jogo-cliente { padding: 18px; margin-bottom: 14px; }
+.jogo-cliente img { width: 126px; border-radius: 9px; }
+.jogo-cliente h3 { margin: 3px 0 5px; }
+.referencia, .custo strong { color: var(--verde-escuro); font-weight: bold; }
+.custo { margin-left: auto; text-align: right; }
+.custo strong { display: block; font-size: 1.25rem; }
+#reserva-sucesso { flex-wrap: wrap; margin-bottom: 12px; }
+#reserva-sucesso a, #reserva-conta a, #reserva-visitante a { font-weight: 700; text-decoration: underline; }
+#form-reserva input[readonly] { background: var(--fundo-alt); }
+@media (min-width: 760px) {
+  .acesso { grid-template-columns: 42% 58%; min-height: 480px; }
+  .acesso__capa { padding: 38px; }
+}
+@media (max-width: 759px) {
+  .jogo-cliente { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+  .jogo-cliente img { width: 96px; }
+  .jogo-cliente div:not(.custo) { grid-column: 1 / -1; grid-row: 2; }
+  .perfil, .topo-reservas { gap: 12px; }
+  .perfil .botao { font-size: .9rem; padding: 8px 14px; }
+}
+@media (max-width: 899px) {
+  .cabecalho__interior { flex-wrap: wrap; gap: 0; }
+  .navegacao { width: 100%; max-height: 72vh; overflow-y: auto; }
+}
+@media (min-width: 900px) and (max-width: 1040px) {
+  .navegacao a { padding-inline: 8px; font-size: .88rem; }
 }

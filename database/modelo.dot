@@ -1,0 +1,81 @@
+digraph BD {
+  // neato -n2 -Tpng -Gdpi=220 modelo.dot -o modelo.png
+  graph [bgcolor="white", pad="0.05", splines=line];
+  node [shape=plain, fontname="Arial", fontsize=12];
+  edge [color="#326241", penwidth=1.6, arrowsize=0.8];
+  campos [pos="100,352!", label=<
+<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" COLOR="#326241">
+<TR><TD WIDTH="182" BGCOLOR="#14613c"><FONT COLOR="white"><B>CAMPOS</B></FONT></TD></TR>
+<TR><TD ALIGN="LEFT" PORT="id"><B>PK</B> id : INTEGER</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="modalidade">modalidade : TEXT</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="espaco">espaco : TEXT</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="nome">nome : TEXT</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="diurno">diurno : INTEGER</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="noturno">noturno : INTEGER</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="fim_semana">fim_semana : INTEGER</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="preco_publicado">preco_publicado : INTEGER</TD></TR>
+</TABLE>>];
+  reservas [pos="343,325!", label=<
+<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" COLOR="#326241">
+<TR><TD WIDTH="182" BGCOLOR="#14613c"><FONT COLOR="white"><B>RESERVAS</B></FONT></TD></TR>
+<TR><TD ALIGN="LEFT" PORT="id"><B>PK</B> id : INTEGER</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="campo_id"><B>FK</B> campo_id : INTEGER</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="data">data : TEXT</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="horario">horario : TEXT</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="nome">nome : TEXT</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="email">email : TEXT</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="telemovel">telemovel : TEXT</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="jogadores">jogadores : INTEGER</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="preco">preco : INTEGER</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="criada_em">criada_em : TEXT</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="utilizador_id"><B>FK</B> utilizador_id : INTEGER</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="cancelada_em">cancelada_em : TEXT</TD></TR>
+</TABLE>>];
+  utilizadores [pos="580,383!", label=<
+<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" COLOR="#326241">
+<TR><TD WIDTH="182" BGCOLOR="#14613c"><FONT COLOR="white"><B>UTILIZADORES</B></FONT></TD></TR>
+<TR><TD ALIGN="LEFT" PORT="id"><B>PK</B> id : INTEGER</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="nome">nome : TEXT</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="email">email : TEXT</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="senha_hash">senha_hash : TEXT</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="foto">foto : TEXT</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="criado_em">criado_em : TEXT</TD></TR>
+</TABLE>>];
+  torneios [pos="100,108!", label=<
+<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" COLOR="#326241">
+<TR><TD WIDTH="182" BGCOLOR="#14613c"><FONT COLOR="white"><B>TORNEIOS</B></FONT></TD></TR>
+<TR><TD ALIGN="LEFT" PORT="id"><B>PK</B> id : INTEGER</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="nome">nome : TEXT</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="campo_id"><B>FK</B> campo_id : INTEGER</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="inicio">inicio : TEXT</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="formato">formato : TEXT</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="capacidade">capacidade : INTEGER</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="preco">preco : INTEGER</TD></TR>
+</TABLE>>];
+  inscricoes [pos="343,93!", label=<
+<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" COLOR="#326241">
+<TR><TD WIDTH="182" BGCOLOR="#14613c"><FONT COLOR="white"><B>INSCRICOES</B></FONT></TD></TR>
+<TR><TD ALIGN="LEFT" PORT="id"><B>PK</B> id : INTEGER</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="torneio_id"><B>FK</B> torneio_id : INTEGER</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="equipa">equipa : TEXT</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="chave_equipa">chave_equipa : TEXT</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="responsavel">responsavel : TEXT</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="email">email : TEXT</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="criada_em">criada_em : TEXT</TD></TR>
+</TABLE>>];
+  contactos [pos="580,133!", label=<
+<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" COLOR="#326241">
+<TR><TD WIDTH="182" BGCOLOR="#14613c"><FONT COLOR="white"><B>CONTACTOS</B></FONT></TD></TR>
+<TR><TD ALIGN="LEFT" PORT="id"><B>PK</B> id : INTEGER</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="nome">nome : TEXT</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="email">email : TEXT</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="assunto">assunto : TEXT</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="mensagem">mensagem : TEXT</TD></TR>
+<TR><TD ALIGN="LEFT" PORT="criada_em">criada_em : TEXT</TD></TR>
+</TABLE>>];
+
+  reservas:campo_id:w -> campos:id:e;
+  reservas:utilizador_id:e -> utilizadores:id:w;
+  torneios:n -> campos:s;
+  inscricoes:torneio_id:w -> torneios:id:e;
+}

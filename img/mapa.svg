@@ -1,25 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 260" width="480" height="260" role="img" aria-label="Mapa da localização do complexo">
-  <rect width="480" height="260" fill="#EAF0E9"/>
-  <g stroke="#ffffff" stroke-width="12" fill="none">
-    <path d="M-10 70 H490"/><path d="M-10 186 H490"/>
-    <path d="M118 -10 V270"/><path d="M330 -10 V270"/>
-  </g>
-  <g stroke="#D7E0D5" stroke-width="2" fill="none">
-    <path d="M-10 70 H490"/><path d="M-10 186 H490"/>
-    <path d="M118 -10 V270"/><path d="M330 -10 V270"/>
-  </g>
-  <g fill="#DCE5DA">
-    <rect x="18" y="92" width="76" height="62" rx="4"/>
-    <rect x="146" y="92" width="62" height="40" rx="4"/>
-    <rect x="356" y="96" width="98" height="60" rx="4"/>
-    <rect x="146" y="206" width="90" height="44" rx="4"/>
-  </g>
-  <rect x="236" y="88" width="78" height="72" rx="6" fill="#2E7D32" fill-opacity=".18" stroke="#2E7D32" stroke-width="2"/>
-  <g transform="translate(275,126)">
-    <path d="M0 24 C-14 8 -20 2 -20 -6 A20 20 0 0 1 20 -6 C20 2 14 8 0 24 Z" fill="#2E7D32"/>
-    <circle cy="-6" r="7.5" fill="#ffffff"/>
-  </g>
-  <text x="275" y="172" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#2E7D32" text-anchor="middle">KickOff</text>
-  <text x="62" y="62" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#8C9A8A">Rua do Estádio</text>
-  <text x="396" y="180" font-family="Segoe UI, Arial, sans-serif" font-size="11" fill="#8C9A8A">Av. de Coimbra</text>
-</svg>
+<svg viewBox="0 0 760 460" width="760" height="460" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Esquema de Coimbra e do rio Mondego">
+<defs>
+<pattern id="ruas" width="110" height="80" patternUnits="userSpaceOnUse" patternTransform="rotate(-23)">
+<rect width="110" height="80" fill="#ecf1e9"/>
+<path d="M0 0H110V80H0ZM0 42H110M32 0V42M70 42V80" stroke="#fff" stroke-width="4" fill="none"/>
+</pattern>
+</defs>
+<rect width="760" height="460" fill="url(#ruas)"/>
+<path d="M0 0H240L166 90Q110 121 0 90ZM320 0L502 0L439 87L372 94Z M0 400L134 351L260 460H0Z M570 460L580 383L706 355L760 460Z" fill="#c3e4c2"/>
+<path d="M-25 16C210 23 207 251 384 228S544 156 630 306Q658 392 780 417" fill="none" stroke="#8acde4" stroke-width="32"/>
+<g fill="none" stroke-linecap="round">
+<path d="M-5 310L215 230L343 274L488 78L539 -20M115 485L122 339L284 298L568 202L761 166M420 490L310 381L278 240L120 -20M750 345L562 302L502 228L499 -8" stroke="#fff" stroke-width="13"/>
+<path d="M98 -30L205 193L280 218L540 365L804 288M-10 237L153 148L405 62L726 25" stroke="#efd398" stroke-width="7"/>
+</g>
+<g fill="#4a7180" font-family="Arial,sans-serif" font-weight="bold" font-size="15"><text x="50" y="52" transform="rotate(24 50 52)">MONDEGO</text>
+<text x="633" y="175" font-size="20" fill="#627970" letter-spacing="2">COIMBRA</text>
+<path d="M717 18L727 49L717 43L707 49Z"/><text x="712" y="66">N</text>
+</g></svg>

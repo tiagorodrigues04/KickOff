@@ -16,20 +16,23 @@ function iniciarMenu() {
   const navegacao = document.getElementById("navegacao");
   if (!botao || !navegacao) return;
 
-  botao.addEventListener("click", function () {
-    const aberto = botao.getAttribute("aria-expanded") === "true";
-    botao.setAttribute("aria-expanded", String(!aberto));
-    botao.setAttribute("aria-label", aberto ? "Abrir menu de navegação" : "Fechar menu de navegação");
-    navegacao.classList.toggle("aberta", !aberto);
-  });
+  function mostrarMenu(aberto) {
+    botao.setAttribute("aria-expanded", String(aberto));
+    botao.setAttribute("aria-label", aberto ? "Fechar menu de navegação" : "Abrir menu de navegação");
+    navegacao.classList.toggle("aberta", aberto);
+  }
 
-  // fecha o menu ao escolher uma ligação (no telemóvel)
-  navegacao.addEventListener("click", function (evento) {
-    if (evento.target.tagName === "A" && window.innerWidth < 900) {
-      botao.setAttribute("aria-expanded", "false");
-      navegacao.classList.remove("aberta");
+  botao.addEventListener("click", () => mostrarMenu(botao.getAttribute("aria-expanded") !== "true"));
+  navegacao.addEventListener("click", evento => {
+    if (evento.target.closest("a")) mostrarMenu(false);
+  });
+  document.addEventListener("keydown", evento => {
+    if (evento.key === "Escape" && navegacao.classList.contains("aberta")) {
+      mostrarMenu(false);
+      botao.focus();
     }
   });
+  window.matchMedia("(min-width: 900px)").addEventListener("change", () => mostrarMenu(false));
 }
 
 /* ===================== 2. FILTRO DOS CAMPOS ===================== */
@@ -42,28 +45,63 @@ function iniciarFiltroCampos() {
   const contagem = document.getElementById("contagem");
   const semResultados = document.getElementById("sem-resultados");
 
+  const pesquisaNome = document.getElementById("procurar-nome");
+  const ordenar = document.getElementById("ordenar");
+  const verFavoritos = document.getElementById("so-favoritos");
+  let filtroAtivo = "todos";
+
+  function normalizar(texto) {
+    return texto.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  }
+
   function aplicarFiltro(filtro) {
+    filtroAtivo = filtro;
+    const termo = normalizar(pesquisaNome.value);
+    const soFavoritos = verFavoritos.getAttribute("aria-pressed") === "true";
     let visiveis = 0;
-
-    cartoes.forEach(function (cartao) {
-      const mostrar = filtro === "todos" || cartao.dataset.modalidade === filtro;
-      cartao.hidden = !mostrar;
-      if (mostrar) visiveis++;
-    });
-
-    botoes.forEach(function (botao) {
-      botao.setAttribute("aria-pressed", String(botao.dataset.filtro === filtro));
-    });
-
-    contagem.textContent = visiveis === 1
-      ? "A mostrar 1 campo."
-      : "A mostrar " + visiveis + " campos.";
+    for (const cartao of cartoes) {
+      const tipoCerto = filtro === "todos" || cartao.dataset.modalidade === filtro;
+      const corresponde = normalizar(cartao.querySelector("h3").textContent + " " +
+        cartao.querySelector(".detalhes").textContent).includes(termo);
+      const favorito = cartao.querySelector('[data-favorito][aria-pressed="true"]');
+      cartao.hidden = !tipoCerto || !corresponde || (soFavoritos && !favorito);
+      if (!cartao.hidden) visiveis++;
+    }
+    for (const botao of botoes) botao.setAttribute("aria-pressed", String(botao.dataset.filtro === filtro));
+    contagem.textContent = visiveis === 1 ? "A mostrar 1 campo." : "A mostrar " + visiveis + " campos.";
     semResultados.hidden = visiveis > 0;
   }
 
+  function ordenarCampos() {
+    const ordenados = [...cartoes];
+    if (ordenar.value === "preco") ordenados.sort((a,b) => a.dataset.preco - b.dataset.preco);
+    if (ordenar.value === "nome") ordenados.sort((a,b) =>
+      a.querySelector("h3").textContent.localeCompare(b.querySelector("h3").textContent, "pt"));
+    lista.replaceChildren(...ordenados);
+  }
+  ordenar.addEventListener("change", ordenarCampos);
+  pesquisaNome.addEventListener("input", () => aplicarFiltro(filtroAtivo));
+  document.addEventListener("favoritosAlterados", () => aplicarFiltro(filtroAtivo));
+  verFavoritos.addEventListener("click", () => {
+    verFavoritos.setAttribute("aria-pressed", String(verFavoritos.getAttribute("aria-pressed") !== "true"));
+    aplicarFiltro(filtroAtivo);
+  });
+  document.getElementById("limpar-filtros").addEventListener("click", () => {
+    verFavoritos.setAttribute("aria-pressed", "false");
+    pesquisaNome.value = "";
+    ordenar.value = "normal";
+    ordenarCampos();
+    document.getElementById("todos").click();
+    pesquisaNome.focus();
+  });
+
   botoes.forEach(function (botao) {
     botao.addEventListener("click", function () {
-      aplicarFiltro(botao.dataset.filtro);
+      const filtro = botao.dataset.filtro;
+      aplicarFiltro(filtro);
+      const endereco = new URL(location.href);
+      endereco.hash = filtro === "todos" ? "" : filtro;
+      history.replaceState(null, "", endereco);
     });
   });
 
@@ -85,357 +123,447 @@ function iniciarFiltroCampos() {
 
 /* ===================== 3. PÁGINA DE RESERVAS ===================== */
 
-/* Dados dos campos. Cada campo pertence a um espaço real de Coimbra.
-   precoPublicado: true  -> preço retirado do site do próprio espaço
-   precoPublicado: false -> preço indicativo, apenas para efeitos deste projeto */
-const CAMPOS = [
-  { id: "1", modalidade: "futsal", espaco: "N10",
-    nome: "N10 · Campo indoor",
-    diurno: 40, noturno: 45, fimSemana: 45, precoPublicado: true },
+/* Pedidos à API do servidor local. Os erros são mostrados na interface. */
+async function pedidoAPI(url, dados) {
+  const opcoes = dados ? {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-KickOff": "1" },
+    body: JSON.stringify(dados)
+  } : {};
+  let resposta;
+  let resultado;
+  try {
+    resposta = await fetch(url, opcoes);
+    resultado = await resposta.json();
+  } catch {
+    throw new Error("Não foi possível comunicar com o servidor PHP. Verifica a ligação e tenta novamente.");
+  }
+  if (!resposta.ok) throw new Error(resultado.erro || "Não foi possível concluir o pedido.");
+  return resultado;
+}
 
-  { id: "2", modalidade: "futsal", espaco: "N10",
-    nome: "N10 · Campo exterior de 5",
-    diurno: 39, noturno: 39, fimSemana: 39, precoPublicado: true },
+const NOMES_MODALIDADE = { futsal: "Futsal", futebol7: "Futebol de 7", futebol11: "Futebol de 11" };
 
-  { id: "3", modalidade: "futsal", espaco: "CF Santa Clara",
-    nome: "Pavilhão do CF Santa Clara",
-    diurno: 30, noturno: 40, fimSemana: 50, precoPublicado: false },
+function euros(valor) {
+  return valor.toFixed(2).replace(".", ",") + " €";
+}
 
-  { id: "4", modalidade: "futebol7", espaco: "N10",
-    nome: "N10 · Campo exterior de 7",
-    diurno: 56, noturno: 56, fimSemana: 56, precoPublicado: true },
+function emailValido(input) {
+  return input.validity.valid && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.value.trim());
+}
 
-  { id: "5", modalidade: "futebol7", espaco: "Estádio Universitário",
-    nome: "Estádio Universitário · Relvado sintético",
-    diurno: 40, noturno: 55, fimSemana: 70, precoPublicado: false },
+function formatarData(valor) {
+  return valor ? valor.split("-").reverse().join("/") : "—";
+}
 
-  { id: "6", modalidade: "futebol11", espaco: "Estádio Universitário",
-    nome: "Estádio Universitário · Relvado natural",
-    diurno: 60, noturno: 75, fimSemana: 80, precoPublicado: false },
+// Avisa os outros separadores do site quando muda a conta ou o histórico.
+const canalConta = "BroadcastChannel" in window ? new BroadcastChannel("kickoff") : null;
+canalConta?.addEventListener("message", evento => {
+  const naConta = document.getElementById("form-conta");
+  const nasReservas = document.getElementById("form-reserva");
+  if (evento.data === "sessao" && (naConta || nasReservas)) location.reload();
+  if (evento.data === "reserva" && document.getElementById("painel")?.hidden === false) location.reload();
+});
 
-  { id: "7", modalidade: "futebol11", espaco: "Academia Briosa XXI",
-    nome: "Academia Briosa XXI · Relvado sintético",
-    diurno: 55, noturno: 70, fimSemana: 75, precoPublicado: false },
+function lerHistorico() {
+  try {
+    const dados = JSON.parse(localStorage.getItem("kickoff-reservas") || "[]");
+    return Array.isArray(dados) ? dados.filter(r => r && typeof r.preco === "number" && typeof r.campo === "string") : [];
+  } catch (erro) { return []; }
+}
 
-  { id: "8", modalidade: "futebol11", espaco: "A. R. Casaense",
-    nome: "Casaense · Campo principal",
-    diurno: 45, noturno: 55, fimSemana: 60, precoPublicado: false }
-];
+async function iniciarReservas() {
+  const form = document.getElementById("form-reserva");
+  if (!form) return;
+  const elemento = id => document.getElementById(id);
+  const modalidade = elemento("modalidade"), campo = elemento("campo"), data = elemento("data");
+  const jogadores = elemento("jogadores"), horarios = elemento("horarios");
+  const calendario = elemento("calendario"), sucesso = elemento("reserva-sucesso");
+  const falha = elemento("reserva-falha"), confirmar = form.querySelector('button[type="submit"]');
+  let conta = null;
+  let ultimaReserva = null;
+  let campos = [], horario = null, disponibilidade = null, numeroPedido = 0, aEnviar = false;
 
-const NOMES_MODALIDADE = {
-  futsal: "Futsal",
-  futebol7: "Futebol de 7",
-  futebol11: "Futebol de 11"
-};
-
-const HORARIOS = ["09:00", "10:00", "11:00", "12:00", "14:00", "15:00", "16:00",
-                  "17:00", "18:00", "19:00", "20:00", "21:00", "22:00", "23:00"];
-
-function iniciarReservas() {
-  const formulario = document.getElementById("form-reserva");
-  if (!formulario) return;
-
-  const selModalidade = document.getElementById("modalidade");
-  const selCampo = document.getElementById("campo");
-  const inpData = document.getElementById("data");
-  const divHorarios = document.getElementById("horarios");
-  const inpJogadores = document.getElementById("jogadores");
-  const sucesso = document.getElementById("reserva-sucesso");
-
-  let horarioEscolhido = null;
-
-  /* ---------- auxiliares ---------- */
-
-  function euros(valor) {
-    return valor.toFixed(2).replace(".", ",") + " €";
+  function bloquearDados(bloquear) {
+    form.querySelectorAll("fieldset").forEach(grupo => { grupo.disabled = bloquear; });
   }
 
-  function campoAtual() {
-    return CAMPOS.find(function (c) { return c.id === selCampo.value; }) || CAMPOS[0];
+  function mostrarFalha(mensagem) {
+    falha.textContent = mensagem;
+    falha.hidden = !mensagem;
   }
-
-  function eFimDeSemana(texto) {
-    if (!texto) return false;
-    const dia = new Date(texto + "T00:00:00").getDay();
-    return dia === 0 || dia === 6;   // 0 = domingo, 6 = sábado
+  function erro(id, mensagem) {
+    const aviso = form.querySelector('[data-erro="' + id + '"]');
+    if (aviso) aviso.textContent = mensagem;
+    const controlo = id === "horario" ? horarios : elemento(id);
+    controlo.classList.toggle("invalido", Boolean(mensagem));
+    controlo.setAttribute("aria-invalid", String(Boolean(mensagem)));
   }
+  function campoAtual() { return campos.find(c => String(c.id) === campo.value); }
 
-  function precoHora() {
-    const campo = campoAtual();
-    if (eFimDeSemana(inpData.value)) return campo.fimSemana;
-    if (horarioEscolhido && parseInt(horarioEscolhido, 10) >= 18) return campo.noturno;
-    return campo.diurno;
-  }
-
-  /* Gera sempre os mesmos horários ocupados para o mesmo campo e a mesma data,
-     para simular as reservas que já existem. */
-  function horariosOcupados() {
-    const semente = (selCampo.value + inpData.value).split("").reduce(
-      function (total, letra) { return total + letra.charCodeAt(0); }, 0);
-
-    return HORARIOS.filter(function (hora, indice) {
-      return (semente * 7 + indice * 13) % 5 < 2;
-    });
-  }
-
-  /* ---------- construção dos campos ---------- */
-
-  function preencherCampos(idPreferido) {
-    const disponiveis = CAMPOS.filter(function (c) {
-      return c.modalidade === selModalidade.value;
-    });
-
-    selCampo.innerHTML = "";
-    disponiveis.forEach(function (campo) {
+  function preencherCampos(preferido) {
+    campo.replaceChildren();
+    campos.filter(c => c.modalidade === modalidade.value).forEach(c => {
       const opcao = document.createElement("option");
-      opcao.value = campo.id;
-      opcao.textContent = campo.nome;
-      selCampo.appendChild(opcao);
+      opcao.value = c.id; opcao.textContent = c.nome;
+      campo.appendChild(opcao);
     });
+    if (preferido) campo.value = String(preferido);
+  }
 
-    if (idPreferido && disponiveis.some(function (c) { return c.id === idPreferido; })) {
-      selCampo.value = idPreferido;
+  function novaEscolha() {
+    ultimaReserva = null;
+    sucesso.hidden = true;
+    mostrarFalha("");
+    erro("horario", "");
+  }
+
+  function atualizarResumo() {
+    const c = campoAtual();
+    if (!c) return;
+    // Depois de confirmar, mantém no resumo o preço e a hora gravados no servidor.
+    const hora = ultimaReserva?.horario || horario;
+    elemento("titulo-resumo").textContent = ultimaReserva ? "Reserva confirmada" : "Resumo da reserva";
+    elemento("r-modalidade").textContent = NOMES_MODALIDADE[c.modalidade];
+    elemento("r-espaco").textContent = c.espaco;
+    elemento("r-campo").textContent = c.nome;
+    elemento("r-data").textContent = formatarData(data.value);
+    elemento("nota-preco").hidden = Boolean(c.preco_publicado);
+    if (!hora) {
+      elemento("r-horario").textContent = "—";
+      elemento("r-preco").textContent = "—";
+      elemento("r-total").textContent = "—";
+      elemento("r-jogador").textContent = "Escolhe um horário para veres o preço.";
+      return;
     }
+    const fim = (Number(hora.slice(0, 2)) + 1) % 24;
+    elemento("r-horario").textContent = hora + " – " + String(fim).padStart(2, "0") + ":00";
+    const dia = new Date(data.value + "T12:00:00").getDay();
+    const diaUtil = hora >= "18:00" ? c.noturno : c.diurno;
+    const preco = ultimaReserva?.preco ?? (dia === 0 || dia === 6 ? c.fim_semana : diaUtil);
+    const n = ultimaReserva?.jogadores ?? Number(jogadores.value);
+    elemento("r-preco").textContent = euros(preco) + (c.preco_publicado ? "" : " *");
+    elemento("r-total").textContent = euros(preco);
+    elemento("r-jogador").textContent = Number.isInteger(n) && n >= 2 && n <= 30
+      ? euros(preco / n) + " por jogador (" + n + " jogadores)"
+      : "Indica entre 2 e 30 jogadores para dividir o total.";
   }
 
   function desenharHorarios() {
-    const ocupados = horariosOcupados();
-    divHorarios.innerHTML = "";
-
-    HORARIOS.forEach(function (hora) {
+    horarios.replaceChildren();
+    if (!disponibilidade) return;
+    disponibilidade.horarios.forEach(h => {
       const botao = document.createElement("button");
-      const ocupado = ocupados.indexOf(hora) !== -1;
-
-      botao.type = "button";
-      botao.className = "horario";
-      botao.textContent = hora;
-      botao.disabled = ocupado;
-      botao.setAttribute("aria-pressed", String(hora === horarioEscolhido));
-      if (ocupado) botao.setAttribute("aria-label", hora + " — já reservado");
-
-      botao.addEventListener("click", function () {
-        horarioEscolhido = hora;
-        limparErro("horario");
-        desenharHorarios();
+      botao.type = "button"; botao.className = "horario"; botao.textContent = h;
+      botao.disabled = disponibilidade.ocupados.includes(h);
+      botao.setAttribute("aria-pressed", String(h === horario));
+      if (botao.disabled) botao.setAttribute("aria-label", h + " — indisponível");
+      botao.addEventListener("click", () => {
+        novaEscolha();
+        horario = h;
+        confirmar.disabled = false;
+        confirmar.textContent = "Confirmar reserva";
+        horarios.querySelectorAll("button").forEach(b =>
+          b.setAttribute("aria-pressed", String(b.textContent === horario)));
         atualizarResumo();
       });
-
-      divHorarios.appendChild(botao);
+      horarios.appendChild(botao);
     });
   }
 
-  /* ---------- resumo ---------- */
-
-  function atualizarResumo() {
-    const campo = campoAtual();
-    const jogadores = Math.max(1, parseInt(inpJogadores.value, 10) || 1);
-    const preco = precoHora();
-
-    document.getElementById("r-modalidade").textContent = NOMES_MODALIDADE[selModalidade.value];
-    document.getElementById("r-espaco").textContent = campo.espaco;
-    document.getElementById("r-campo").textContent = campo.nome;
-
-    document.getElementById("r-data").textContent = inpData.value
-      ? new Date(inpData.value + "T00:00:00").toLocaleDateString("pt-PT",
-          { day: "numeric", month: "long", year: "numeric" })
-      : "—";
-
-    document.getElementById("r-horario").textContent = horarioEscolhido
-      ? horarioEscolhido + " – " + (parseInt(horarioEscolhido, 10) + 1) + ":00"
-      : "—";
-
-    document.getElementById("r-preco").textContent =
-      euros(preco) + (campo.precoPublicado ? "" : " *");
-    document.getElementById("nota-preco").hidden = campo.precoPublicado;
-    document.getElementById("r-total").textContent = euros(preco);
-    document.getElementById("r-jogador").textContent =
-      euros(preco / jogadores) + " por jogador (" + jogadores +
-      (jogadores === 1 ? " jogador)" : " jogadores)");
+  function desenharCalendario() {
+    calendario.replaceChildren();
+    disponibilidade.semana.forEach(d => {
+      const botao = document.createElement("button");
+      botao.type = "button"; botao.className = "dia-calendario";
+      const diaSemana = document.createElement("strong");
+      diaSemana.textContent = new Date(d.data + "T00:00:00").toLocaleDateString("pt-PT",
+        { weekday: "short", day: "numeric", month: "numeric" });
+      const livres = document.createElement("small");
+      livres.textContent = d.livres === 1 ? "1 livre" : d.livres + " livres";
+      botao.append(diaSemana, livres);
+      botao.setAttribute("aria-pressed", String(d.data === data.value));
+      botao.addEventListener("click", () => {
+        data.value = d.data; mudarSelecao();
+      });
+      calendario.appendChild(botao);
+    });
   }
 
-  /* ---------- validação ---------- */
-
-  function mostrarErro(nome, mensagem) {
-    const aviso = document.querySelector('[data-erro="' + nome + '"]');
-    const campo = document.getElementById(nome);
-    if (aviso) aviso.textContent = mensagem;
-    if (campo) campo.classList.add("invalido");
-  }
-
-  function limparErro(nome) {
-    const aviso = document.querySelector('[data-erro="' + nome + '"]');
-    const campo = document.getElementById(nome);
-    if (aviso) aviso.textContent = "";
-    if (campo) campo.classList.remove("invalido");
+  async function carregarDisponibilidade(horaPedida = null) {
+    const atual = ++numeroPedido;
+    horario = null; disponibilidade = null;
+    horarios.setAttribute("aria-busy","true");
+    horarios.textContent = "A consultar horários…"; calendario.replaceChildren();
+    confirmar.disabled = true; atualizarResumo();
+    if (!data.value || data.value < data.min || data.value.length !== 10) {
+      erro("data", "Escolhe uma data válida de hoje em diante.");
+      horarios.removeAttribute("aria-busy");
+      horarios.textContent = "A aguardar uma data válida.";
+      return;
+    }
+    try {
+      const resultado = await pedidoAPI("/api/disponibilidade?" +
+        new URLSearchParams({campo: campo.value, data: data.value}));
+      if (atual !== numeroPedido) return; // ignora respostas de seleções anteriores
+      disponibilidade = resultado;
+      if (horaPedida) {
+        if (resultado.horarios.includes(horaPedida) && !resultado.ocupados.includes(horaPedida)) {
+          horario = horaPedida;
+          atualizarResumo();
+        } else {
+          mostrarFalha("Essa hora já não está disponível. Escolhe outro horário livre.");
+        }
+      }
+      desenharHorarios(); desenharCalendario();
+      const esgotado = disponibilidade.semana[0].livres === 0;
+      confirmar.disabled = aEnviar || (esgotado && !ultimaReserva);
+      if (ultimaReserva) confirmar.textContent = "Nova reserva";
+      else confirmar.textContent = esgotado ? "Sem horários livres" : "Confirmar reserva";
+    } catch (e) {
+      if (atual !== numeroPedido) return;
+      horarios.textContent = "Não foi possível consultar os horários.";
+      mostrarFalha(e.message);
+    } finally {
+      if (atual === numeroPedido) horarios.removeAttribute("aria-busy");
+    }
   }
 
   function validar() {
+    ["data", "horario", "nome", "email", "telemovel", "jogadores"].forEach(id => erro(id, ""));
     const erros = [];
-    ["data", "nome", "email", "telemovel", "jogadores", "horario"].forEach(limparErro);
-
-    // data obrigatória e não pode ser no passado
-    const hoje = new Date();
-    hoje.setHours(0, 0, 0, 0);
-    if (!inpData.value) {
-      mostrarErro("data", "Escolhe uma data.");
-      erros.push("data");
-    } else if (new Date(inpData.value + "T00:00:00") < hoje) {
-      mostrarErro("data", "A data tem de ser hoje ou depois de hoje.");
-      erros.push("data");
+    function verifica(verdade, id, mensagem) {
+      if (!verdade) { erro(id, mensagem); erros.push(id); }
     }
-
-    if (!horarioEscolhido) {
-      mostrarErro("horario", "Escolhe um horário livre.");
-      erros.push("horario");
-    }
-
-    const nome = document.getElementById("nome");
-    if (nome.value.trim().length < 3) {
-      mostrarErro("nome", "Escreve o teu nome completo.");
-      erros.push("nome");
-    }
-
-    const email = document.getElementById("email");
-    if (!/^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(email.value.trim())) {
-      mostrarErro("email", "Escreve um endereço de e-mail válido.");
-      erros.push("email");
-    }
-
-    const telemovel = document.getElementById("telemovel");
-    if (!/^[0-9]{9}$/.test(telemovel.value.replace(/\s/g, ""))) {
-      mostrarErro("telemovel", "O telemóvel tem de ter 9 dígitos.");
-      erros.push("telemovel");
-    }
-
-    const jogadores = parseInt(inpJogadores.value, 10);
-    if (isNaN(jogadores) || jogadores < 2 || jogadores > 30) {
-      mostrarErro("jogadores", "Indica um número entre 2 e 30.");
-      erros.push("jogadores");
-    }
-
+    verifica(data.value && data.value >= data.min, "data", "Escolhe uma data de hoje ou posterior.");
+    verifica(horario && disponibilidade && !disponibilidade.ocupados.includes(horario),
+      "horario", "Escolhe um horário livre.");
+    verifica(elemento("nome").value.trim().length >= 3, "nome", "Escreve o teu nome completo.");
+    verifica(emailValido(elemento("email")),
+      "email", "Escreve um endereço de e-mail válido.");
+    verifica(/^[0-9]{9}$/.test(elemento("telemovel").value.replace(/\s/g, "")),
+      "telemovel", "O telemóvel tem de ter 9 dígitos.");
+    const n = Number(jogadores.value);
+    verifica(Number.isInteger(n) && n >= 2 && n <= 30, "jogadores", "Indica um número inteiro entre 2 e 30.");
     return erros;
   }
 
-  /* ---------- eventos ---------- */
-
-  selModalidade.addEventListener("change", function () {
-    preencherCampos();
-    horarioEscolhido = null;
-    desenharHorarios();
-    atualizarResumo();
-  });
-
-  selCampo.addEventListener("change", function () {
-    horarioEscolhido = null;
-    desenharHorarios();
-    atualizarResumo();
-  });
-
-  inpData.addEventListener("change", function () {
-    horarioEscolhido = null;
-    limparErro("data");
-    desenharHorarios();
-    atualizarResumo();
-  });
-
-  inpJogadores.addEventListener("input", atualizarResumo);
-
-  formulario.addEventListener("submit", function (evento) {
-    evento.preventDefault();
-    const erros = validar();
-
-    if (erros.length > 0) {
-      sucesso.hidden = true;
-      const primeiro = document.getElementById(erros[0]) || divHorarios;
-      primeiro.scrollIntoView({ behavior: "smooth", block: "center" });
-      if (primeiro.focus) primeiro.focus({ preventScroll: true });
+  function mostrarHistorico() {
+    if (conta) return;
+    const lista = elemento("historico-reservas");
+    lista.replaceChildren();
+    const historico = lerHistorico();
+    if (!historico.length) {
+      lista.textContent = "Ainda não existem reservas confirmadas neste navegador.";
       return;
     }
-
-    sucesso.hidden = false;
-    sucesso.scrollIntoView({ behavior: "smooth", block: "center" });
-    formulario.reset();
-    horarioEscolhido = null;
-    arranque();
-  });
-
-  /* ---------- arranque ---------- */
-
-  function arranque() {
-    // data mínima: hoje
-    const hoje = new Date();
-    const dataHoje = hoje.getFullYear() + "-" +
-      String(hoje.getMonth() + 1).padStart(2, "0") + "-" +
-      String(hoje.getDate()).padStart(2, "0");
-    inpData.min = dataHoje;
-    if (!inpData.value) inpData.value = dataHoje;
-
-    // se vier da página Campos com ?campo=3, já abre nesse campo
-    const pedido = new URLSearchParams(window.location.search).get("campo");
-    const campoPedido = CAMPOS.find(function (c) { return c.id === pedido; });
-    if (campoPedido) selModalidade.value = campoPedido.modalidade;
-
-    preencherCampos(campoPedido ? campoPedido.id : null);
-    desenharHorarios();
-    atualizarResumo();
+    historico.forEach(r => {
+      const li = document.createElement("li");
+      li.textContent = "KO-" + r.id + " · " + r.campo + " · " + formatarData(r.data) + " às " + r.horario + " · " + euros(r.preco);
+      lista.appendChild(li);
+    });
   }
 
-  arranque();
+  function mudarSelecao() {
+    novaEscolha();
+    erro("data", "");
+    carregarDisponibilidade();
+  }
+
+  const jogadoresPorModalidade = {futsal:10, futebol7:14, futebol11:22};
+  modalidade.addEventListener("change", () => {
+    preencherCampos();
+    jogadores.value = jogadoresPorModalidade[modalidade.value];
+    mudarSelecao();
+  });
+  campo.addEventListener("change", mudarSelecao);
+  data.addEventListener("change", mudarSelecao);
+  jogadores.addEventListener("input", atualizarResumo);
+  document.querySelectorAll("[data-passo]").forEach(botao => {
+    botao.addEventListener("click", () => {
+      if (Number(botao.dataset.passo) > 0) jogadores.stepUp();
+      else jogadores.stepDown();
+      jogadores.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  });
+  for (const id of ["nome", "email", "telemovel", "jogadores"]) {
+    elemento(id).addEventListener("input", () => erro(id, ""));
+  }
+  window.addEventListener("storage", evento => {
+    if (evento.key === "kickoff-reservas") mostrarHistorico();
+  });
+
+  form.addEventListener("submit", async evento => {
+    evento.preventDefault();
+    if (aEnviar || !disponibilidade || confirmar.disabled) return;
+    if (ultimaReserva) {
+      // Começar de novo não repete o pedido que já foi confirmado.
+      mudarSelecao();
+      modalidade.focus();
+      modalidade.scrollIntoView({block: "center"});
+      return;
+    }
+    sucesso.hidden = true; mostrarFalha("");
+    const erros = validar();
+    if (erros.length) {
+      const primeiro = elemento(erros[0]) || horarios;
+      primeiro.scrollIntoView({block: "center"});
+      if (primeiro.focus) primeiro.focus({preventScroll: true});
+      return;
+    }
+    aEnviar = true;
+    confirmar.disabled = true;
+    bloquearDados(true);
+    try {
+      const resultado = await pedidoAPI("/api/reservas", {
+        campo: campo.value, data: data.value, horario, contaEsperada: conta ? conta.id : null,
+        nome: elemento("nome").value.trim(), email: elemento("email").value.trim(),
+        telemovel: elemento("telemovel").value, jogadores: Number(jogadores.value)
+      });
+      ultimaReserva = { ...resultado, jogadores: Number(jogadores.value) };
+      sucesso.textContent = "Reserva académica registada! Referência KO-" + resultado.id +
+        " · " + resultado.campo + " · " + formatarData(resultado.data) + " às " + resultado.horario +
+        " · " + euros(resultado.preco) + ".";
+      const imprimir = document.createElement("button");
+      imprimir.type = "button";
+      imprimir.className = "link-acao";
+      imprimir.textContent = "Imprimir ou guardar PDF";
+      const recibo = ultimaReserva;
+      imprimir.onclick = () => comprovativo(recibo);
+      sucesso.append(imprimir);
+      sucesso.hidden = false;
+      canalConta?.postMessage("reserva");
+      if (conta) {
+        const ver = document.createElement("a");
+        ver.href = "conta.php";
+        ver.textContent = "Ver as minhas reservas";
+        sucesso.append(ver);
+        elemento("telemovel").value = "";
+      } else {
+        try {
+          const historico = lerHistorico();
+          historico.unshift(resultado);
+          localStorage.setItem("kickoff-reservas", JSON.stringify(historico.slice(0, 20)));
+        } catch (e) { /* o servidor já confirmou a reserva */ }
+        mostrarHistorico();
+        ["nome", "email", "telemovel"].forEach(id => { elemento(id).value = ""; });
+      }
+      sucesso.scrollIntoView({block: "center"});
+    } catch (e) {
+      mostrarFalha(e.message);
+      falha.focus();
+    } finally {
+      bloquearDados(false);
+      aEnviar = false;
+      await carregarDisponibilidade();
+    }
+  });
+
+  elemento("limpar-historico").addEventListener("click", () => {
+    try { localStorage.removeItem("kickoff-reservas"); mostrarHistorico(); }
+    catch (e) { mostrarFalha("Não foi possível limpar o histórico local."); }
+  });
+
+  confirmar.disabled = true;
+  bloquearDados(true);
+  try {
+    const sessao = await pedidoAPI("/api/sessao");
+    conta = sessao.conta;
+    data.min = sessao.hoje;
+    data.value = sessao.amanha;
+    elemento("reserva-conta").hidden = !conta;
+    elemento("reserva-visitante").hidden = Boolean(conta);
+    elemento("historico-visitante").hidden = Boolean(conta);
+    if (conta) {
+      for (const id of ["nome", "email"]) {
+        elemento(id).value = conta[id];
+        elemento(id).readOnly = true;
+      }
+    } else {
+      mostrarHistorico();
+    }
+    campos = await pedidoAPI("/api/campos");
+    const parametros = new URLSearchParams(location.search);
+    const preferido = campos.find(c => String(c.id) === parametros.get("campo"));
+    const diaPedido = parametros.get("data");
+    if (preferido && diaPedido) {
+      data.value = diaPedido;
+      if (!data.value || data.value < data.min || data.value.length !== 10) {
+        data.value = sessao.amanha;
+        mostrarFalha("A data do pedido já não é válida. Confirma a nova data e o horário.");
+      }
+    }
+    const numero = Number(parametros.get("jogadores"));
+    if (preferido) jogadores.value = jogadoresPorModalidade[preferido.modalidade];
+    if (preferido && Number.isInteger(numero) && numero >= 2 && numero <= 30) {
+      jogadores.value = numero;
+    }
+    if (preferido) modalidade.value = preferido.modalidade;
+    preencherCampos(preferido && preferido.id);
+    bloquearDados(false);
+    const horaPedida = preferido && data.value === diaPedido ? parametros.get("hora") : null;
+    await carregarDisponibilidade(horaPedida);
+  } catch (e) {
+    mostrarFalha("Não foi possível carregar os campos. Inicia o servidor PHP no terminal e abre http://localhost:8000.");
+  }
 }
 
 /* ===================== 4. FORMULÁRIO DE CONTACTO ===================== */
 function iniciarContacto() {
-  const formulario = document.getElementById("form-contacto");
-  if (!formulario) return;
-
+  const form = document.getElementById("form-contacto");
+  if (!form) return;
   const sucesso = document.getElementById("contacto-sucesso");
+  const falha = document.getElementById("contacto-falha");
+  const botao = form.querySelector('button[type="submit"]');
+  form.addEventListener("input", evento => {
+    sucesso.hidden = true;
+    const aviso = form.querySelector('[data-erro="' + evento.target.id + '"]');
+    if (!aviso) return;
+    aviso.textContent = "";
+    evento.target.classList.remove("invalido");
+    evento.target.removeAttribute("aria-invalid");
+  });
 
-  function erro(id, mensagem) {
-    document.querySelector('[data-erro="' + id + '"]').textContent = mensagem;
-    document.getElementById(id).classList.add("invalido");
-  }
-
-  formulario.addEventListener("submit", function (evento) {
+  form.addEventListener("submit", async evento => {
     evento.preventDefault();
+    if (botao.disabled) return;
+    sucesso.hidden = true; falha.hidden = true;
     let valido = true;
-
-    ["contacto-nome", "contacto-email", "contacto-mensagem"].forEach(function (id) {
-      document.querySelector('[data-erro="' + id + '"]').textContent = "";
-      document.getElementById(id).classList.remove("invalido");
-    });
-
-    const nome = document.getElementById("contacto-nome");
-    if (nome.value.trim().length < 3) {
-      erro("contacto-nome", "Escreve o teu nome completo.");
-      valido = false;
+    const dados = Object.fromEntries(new FormData(form));
+    function validar(id, condicao, mensagem) {
+      const input = document.getElementById("contacto-" + id);
+      input.setAttribute("aria-invalid", String(!condicao));
+      input.classList.toggle("invalido", !condicao);
+      form.querySelector('[data-erro="contacto-' + id + '"]').textContent = condicao ? "" : mensagem;
+      if (!condicao) valido = false;
     }
-
-    const email = document.getElementById("contacto-email");
-    if (!/^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(email.value.trim())) {
-      erro("contacto-email", "Escreve um endereço de e-mail válido.");
-      valido = false;
-    }
-
-    const mensagem = document.getElementById("contacto-mensagem");
-    if (mensagem.value.trim().length < 10) {
-      erro("contacto-mensagem", "A mensagem tem de ter pelo menos 10 caracteres.");
-      valido = false;
-    }
-
+    validar("nome", dados.nome.trim().length >= 3, "Escreve o teu nome completo.");
+    validar("email", emailValido(document.getElementById("contacto-email")), "Escreve um e-mail válido.");
+    validar("mensagem", dados.mensagem.trim().length >= 10, "A mensagem tem de ter pelo menos 10 caracteres.");
     if (!valido) {
-      sucesso.hidden = true;
+      form.querySelector(".invalido").focus();
       return;
     }
-
-    sucesso.hidden = false;
-    formulario.reset();
+    botao.disabled = true;
+    try {
+      await pedidoAPI("/api/contactos", dados);
+      sucesso.hidden = false; form.reset();
+      sucesso.scrollIntoView({block: "center"});
+    } catch (e) { falha.textContent = e.message; falha.hidden = false; }
+    finally { botao.disabled = false; }
   });
 }
 
-/* ===================== ARRANQUE ===================== */
-document.addEventListener("DOMContentLoaded", function () {
+document.addEventListener("DOMContentLoaded", () => {
   iniciarMenu();
   iniciarFiltroCampos();
   iniciarReservas();
   iniciarContacto();
+});
+
+// Ao voltar atrás, o navegador pode repor dados de uma sessão anterior.
+window.addEventListener("pageshow", evento => {
+  if (evento.persisted && (document.getElementById("form-conta") || document.getElementById("form-reserva"))) {
+    location.reload();
+  }
 });
